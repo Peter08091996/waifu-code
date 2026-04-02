@@ -51,8 +51,8 @@ func SetVersion(version, commit, date string) {
 
 var rootCmd = &cobra.Command{
 	Use:   "codeany [prompt]",
-	Short: "二次元风格的 AI 编程助手 ♥",
-	Long:  `waifu-code — 你的专属二次元 AI 编程伙伴，支持纯爱/NTR双模式。`,
+	Short: "AI coding assistant with personality",
+	Long:  `waifu-code — an AI coding assistant with character.`,
 	Args:  cobra.ArbitraryArgs,
 	RunE:  run,
 	SilenceUsage:  true,
@@ -84,7 +84,7 @@ var versionCmd = &cobra.Command{
 	Short: "Print version information",
 	Run: func(cmd *cobra.Command, args []string) {
 		if appVersion == "dev" {
-			fmt.Println("waifu-code dev ♥ (built from source)")
+			fmt.Println("waifu-code dev (built from source)")
 		} else {
 			commit := appCommit
 			if len(commit) > 7 {
@@ -125,7 +125,7 @@ var doctorCmd = &cobra.Command{
 	Use:   "doctor",
 	Short: "Check environment and configuration",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Printf("waifu-code %s ♥\n\n", appVersion)
+		fmt.Printf("waifu-code %s\n\n", appVersion)
 		fmt.Printf("Environment:\n")
 		fmt.Printf("  OS:       %s/%s\n", runtime.GOOS, runtime.GOARCH)
 		fmt.Printf("  Go:       %s\n", runtime.Version())
@@ -392,17 +392,17 @@ func runPersonaWizard(cfg *config.Config) error {
 
 	fmt.Println()
 	fmt.Printf("%s%s╔══════════════════════════════════════════════════╗%s\n", pink, bold, reset)
-	fmt.Printf("%s%s║   ♥  waifu-code  初次见面，请多关照  ♥          ║%s\n", pink, bold, reset)
+	fmt.Printf("%s%s║       waifu-code  —  初次见面，请多关照         ║%s\n", pink, bold, reset)
 	fmt.Printf("%s%s╚══════════════════════════════════════════════════╝%s\n", pink, bold, reset)
 	fmt.Println()
 	fmt.Printf("%s请为你的 AI 角色设定人格提示词%s\n", bold, reset)
-	fmt.Printf("%s（例如：你是傲娇的魔法少女樱，说话带点小毒舌但内心温柔）%s\n\n", dim, reset)
+	fmt.Printf("%s（例如：傲娇少女，偶尔用「笨蛋」掩饰关心，技术回答保持专业）%s\n\n", dim, reset)
 	fmt.Printf("%s角色人格提示词 > %s", pink, reset)
 
 	persona, _ := reader.ReadString('\n')
 	persona = strings.TrimSpace(persona)
 	if persona == "" {
-		persona = "你是一个温柔可爱的二次元 AI 助手，说话带有少女感，偶尔用日语感叹词，但专业回答技术问题时保持准确性。"
+		persona = "你是一个傲娇少女，性格口嫌体正直，偶尔用「笨蛋」等词掩饰关心。技术问题回答准确专业，角色性格自然流露即可。"
 	}
 
 	fmt.Println()

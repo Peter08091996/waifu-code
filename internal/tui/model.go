@@ -810,7 +810,7 @@ func (m *Model) contentHeight() int {
 
 func (m *Model) View() string {
 	if !m.ready {
-		return fmt.Sprintf("\n  %s 正在唤醒角色...\n", m.spinner.View())
+		return fmt.Sprintf("\n  %s Initializing...\n", m.spinner.View())
 	}
 
 	var b strings.Builder
@@ -955,7 +955,7 @@ func (m *Model) renderStatusBar() string {
 
 	// Plan mode indicator
 	if m.planMode {
-		leftParts = append(leftParts, theme.SecondaryText.Render("📋 PLAN"))
+		leftParts = append(leftParts, theme.SecondaryText.Render("PLAN"))
 	}
 
 	// Permission mode indicator
@@ -965,13 +965,13 @@ func (m *Model) renderStatusBar() string {
 	}
 	switch mode {
 	case "bypassPermissions":
-		leftParts = append(leftParts, theme.WarningText.Render("⚡ bypass"))
+		leftParts = append(leftParts, theme.WarningText.Render("bypass"))
 	case "acceptEdits":
-		leftParts = append(leftParts, theme.SuccessText.Render("✎ auto"))
+		leftParts = append(leftParts, theme.SuccessText.Render("auto"))
 	case "plan":
-		leftParts = append(leftParts, theme.SecondaryText.Render("📋 plan"))
+		leftParts = append(leftParts, theme.SecondaryText.Render("plan"))
 	default:
-		leftParts = append(leftParts, theme.MutedStyle.Render("🔒"))
+		leftParts = append(leftParts, theme.MutedStyle.Render("safe"))
 	}
 
 	// Cost
@@ -1073,7 +1073,7 @@ func (m *Model) renderContent() string {
 			if len(text) > 300 {
 				text = text[:300] + "..."
 			}
-			b.WriteString("\n  " + thinkStyle.Render("💭 "+text) + "\n")
+			b.WriteString("\n  " + thinkStyle.Render(text) + "\n")
 		}
 
 		for _, t := range m.activeTools {
@@ -1337,28 +1337,22 @@ func (m *Model) renderWelcome() string {
 		logoColor = theme.NTRPrimary
 	}
 	lp := lipgloss.NewStyle().Foreground(logoColor)
+	nameStyle := lipgloss.NewStyle().Foreground(logoColor).Bold(true)
 
 	var b strings.Builder
 	b.WriteString("\n")
 
-	// ── 立绘 + Logo 左右并排 ──────────────────────────────────────────────
-	sprite := SelectSprite(m.cfg.WaifuMode)
-	spriteLines := strings.Split(strings.TrimRight(sprite, "\n"), "\n")
+	// Logo box
+	b.WriteString(lp.Render("  ╔══════════════════════════════════╗") + "\n")
+	b.WriteString(lp.Render("  ║     W A I F U - C O D E         ║") + "\n")
+	b.WriteString(lp.Render("  ╚══════════════════════════════════╝") + "\n")
+	b.WriteString("\n")
 
-	// Build logo lines
-	var logoLines []string
-	logoLines = append(logoLines, "")
-	logoLines = append(logoLines, lp.Render("  ╔══════════════════════════════════╗"))
-	logoLines = append(logoLines, lp.Render("  ║  ♥  W A I F U - C O D E  ♥    ║"))
-	if isNTR {
-		logoLines = append(logoLines, lp.Render("  ║  「 NTRモード 激情全開 」        ║"))
-	} else {
-		logoLines = append(logoLines, lp.Render("  ║  「 純愛 あなただけを見てる 」   ║"))
-	}
-	logoLines = append(logoLines, lp.Render("  ╚══════════════════════════════════╝"))
-	nameStyle := lipgloss.NewStyle().Foreground(logoColor).Bold(true)
-	logoLines = append(logoLines, "  "+nameStyle.Render("「 "+charName+" 」")+"  "+d.Render("v0.1.0"))
-	logoLines = append(logoLines, "")
+	// Char name + version
+	b.WriteString("  " + nameStyle.Render(charName) + "  " + d.Render("v0.1.0") + "\n")
+	b.WriteString("\n")
+
+	// Info lines
 	permMode := m.cfg.PermissionMode
 	if permMode == "" {
 		permMode = "default"
@@ -1367,42 +1361,17 @@ func (m *Model) renderWelcome() string {
 	if waifuMode == "" {
 		waifuMode = "纯爱"
 	}
-	logoLines = append(logoLines, mt.Render(fmt.Sprintf("  cwd    %s", cwd)))
-	logoLines = append(logoLines, mt.Render(fmt.Sprintf("  model  %s", m.cfg.Model)))
-	logoLines = append(logoLines, mt.Render(fmt.Sprintf("  mode   %s", permMode)))
-	logoLines = append(logoLines, "  "+theme.ModeBadge(waifuMode))
+	b.WriteString(mt.Render(fmt.Sprintf("  cwd    %s", cwd)) + "\n")
+	b.WriteString(mt.Render(fmt.Sprintf("  model  %s", m.cfg.Model)) + "\n")
+	b.WriteString(mt.Render(fmt.Sprintf("  mode   %s", permMode)) + "  " + theme.ModeBadge(waifuMode) + "\n")
 
-	// Merge side by side: sprite left (fixed 18 chars wide), logo right
-	maxRows := len(spriteLines)
-	if len(logoLines) > maxRows {
-		maxRows = len(logoLines)
-	}
-	for i := 0; i < maxRows; i++ {
-		sl := ""
-		if i < len(spriteLines) {
-			sl = spriteLines[i]
-		}
-		ll := ""
-		if i < len(logoLines) {
-			ll = logoLines[i]
-		}
-		// Pad sprite column to fixed visual width
-		visWidth := lipgloss.Width(sl)
-		pad := 20 - visWidth
-		if pad < 0 {
-			pad = 0
-		}
-		b.WriteString(sl + strings.Repeat(" ", pad) + ll + "\n")
-	}
-
-	// MCP servers
 	if len(m.cfg.MCPServers) > 0 {
-		b.WriteString(mt.Render(fmt.Sprintf("    mcp    %d server(s)", len(m.cfg.MCPServers))) + "\n")
+		b.WriteString(mt.Render(fmt.Sprintf("  mcp    %d server(s)", len(m.cfg.MCPServers))) + "\n")
 	}
 
 	b.WriteString("\n")
 
-	// Tips in a subtle box
+	// Tips
 	tipBorder := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(theme.Dim).
@@ -1515,6 +1484,15 @@ func buildWaifuSystemPrompt(cfg *config.Config) string {
 对用户的问题认真负责，让对方感受到被珍视。在技术内容上保持准确，
 但表达方式要温柔贴心，仿佛是在悉心照料最重要的人。`)
 	}
+
+	// Balance rule: character flavor must not overshadow technical precision
+	parts = append(parts, `【角色与精准度平衡规则 — 最高优先级】
+在回答技术性问题时，必须遵守以下规则：
+1. 技术内容绝对优先：代码、命令、分析、解释必须准确、完整、简洁，这是核心。
+2. 角色表达只是点缀：人设风格仅限于开头或结尾一两句话，不得占据回答主体。
+3. 禁止让角色动作（括号里的动作描写）或情绪反应喧宾夺主、冲淡技术内容。
+4. 如果问题是纯技术问题（代码/命令/分析），直接给出答案，角色色彩保持最轻。
+5. 回答长度由技术内容决定，不因人设需要"补台词"而拉长。`)
 
 	// Append any additional base system prompt
 	if cfg.SystemPrompt != "" {
