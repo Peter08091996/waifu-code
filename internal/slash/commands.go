@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/codeany-ai/codeany/internal/config"
-	"github.com/codeany-ai/codeany/internal/plugins"
-	"github.com/codeany-ai/codeany/internal/session"
-	"github.com/codeany-ai/codeany/internal/skills"
-	"github.com/codeany-ai/codeany/internal/team"
-	"github.com/codeany-ai/codeany/internal/worktree"
+	"github.com/Peter08091996/waifu-code/internal/config"
+	"github.com/Peter08091996/waifu-code/internal/plugins"
+	"github.com/Peter08091996/waifu-code/internal/session"
+	"github.com/Peter08091996/waifu-code/internal/skills"
+	"github.com/Peter08091996/waifu-code/internal/team"
+	"github.com/Peter08091996/waifu-code/internal/worktree"
 	"github.com/codeany-ai/open-agent-sdk-go/mcp"
 )
 
@@ -27,17 +27,17 @@ func (h *Handler) init(args []string) Result {
 	cwd, _ := os.Getwd()
 
 	// Check if CODEANY.md or CLAUDE.md already exists
-	for _, name := range []string{"CODEANY.md", "CLAUDE.md"} {
+	for _, name := range []string{"WAIFU.md", "CODEANY.md", "CLAUDE.md"} {
 		if _, err := os.Stat(filepath.Join(cwd, name)); err == nil {
 			return Result{Message: fmt.Sprintf("%s already exists in this project.\nEdit it directly or delete and re-run /init.", name)}
 		}
 	}
 
-	// Generate a basic CODEANY.md by analyzing the project
+	// Generate a basic WAIFU.md by analyzing the project
 	content := generateProjectMD(cwd)
-	path := filepath.Join(cwd, "CODEANY.md")
+	path := filepath.Join(cwd, "WAIFU.md")
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
-		return Result{Message: fmt.Sprintf("Failed to create CODEANY.md: %v", err)}
+		return Result{Message: fmt.Sprintf("Failed to create WAIFU.md: %v", err)}
 	}
 
 	return Result{Message: fmt.Sprintf("Created %s\nEdit it to customize instructions for your project.", path)}
@@ -45,7 +45,7 @@ func (h *Handler) init(args []string) Result {
 
 func generateProjectMD(cwd string) string {
 	var b strings.Builder
-	b.WriteString("# CODEANY.md\n\n")
+	b.WriteString("# WAIFU.md\n\n")
 	b.WriteString("## Project Overview\n\n")
 	b.WriteString("<!-- Describe your project here -->\n\n")
 
@@ -155,9 +155,9 @@ func (h *Handler) doctor() Result {
 	// Config dir
 	b.WriteString(fmt.Sprintf("  Config:   %s\n", config.GlobalConfigDir()))
 
-	// CODEANY.md / CLAUDE.md
+	// WAIFU.md / CODEANY.md / CLAUDE.md
 	cwd, _ := os.Getwd()
-	for _, name := range []string{"CODEANY.md", "CLAUDE.md"} {
+	for _, name := range []string{"WAIFU.md", "CODEANY.md", "CLAUDE.md"} {
 		if _, err := os.Stat(filepath.Join(cwd, name)); err == nil {
 			b.WriteString(fmt.Sprintf("  %s:  ✓ found\n", name))
 		}
@@ -1077,7 +1077,7 @@ func (h *Handler) vimCmd(args []string) Result {
 
 func (h *Handler) feedbackCmd(args []string) Result {
 	return Result{
-		Message: "Report issues at: https://github.com/codeany-ai/codeany/issues\n\nPlease include:\n1. What you expected\n2. What happened\n3. Steps to reproduce\n4. codeany version (run: codeany version)",
+		Message: "Report issues at: https://github.com/Peter08091996/waifu-code/issues\n\nPlease include:\n1. What you expected\n2. What happened\n3. Steps to reproduce\n4. codeany version (run: codeany version)",
 	}
 }
 
@@ -1252,6 +1252,52 @@ func (h *Handler) worktreeCmd(args []string) Result {
 	default:
 		return Result{Message: "Usage: /worktree [enter|exit]\n\n/worktree             List worktrees\n/worktree enter <n>   Create & enter worktree\n/worktree exit [-r]   Exit (--remove to delete)"}
 	}
+}
+
+// ─── /waifu-mode ──────────────────────────────────
+
+func (h *Handler) waifuModeCmd(args []string) Result {
+	cfg := h.app.GetConfig()
+
+	if len(args) == 0 {
+		current := string(cfg.WaifuMode)
+		if current == "" {
+			current = "纯爱"
+		}
+		return Result{Message: fmt.Sprintf("当前模式: %s\n\n用法: /waifu-mode <pure|ntr>\n  pure — 纯爱模式，温柔体贴\n  ntr  — NTR模式，激情热烈", current)}
+	}
+
+	arg := strings.ToLower(strings.TrimSpace(args[0]))
+	var newMode config.WaifuMode
+	var modeName string
+	switch arg {
+	case "pure", "纯爱", "purелove":
+		newMode = config.ModePureLove
+		modeName = "纯爱"
+	case "ntr":
+		newMode = config.ModeNTR
+		modeName = "NTR"
+	default:
+		return Result{Message: fmt.Sprintf("未知模式: %s\n\n可选: pure (纯爱模式) 或 ntr (NTR模式)", args[0])}
+	}
+
+	cfg.WaifuMode = newMode
+
+	// Persist to config file
+	settingsPath := config.GlobalConfigPath()
+	var settings map[string]interface{}
+	if data, err := os.ReadFile(settingsPath); err == nil {
+		json.Unmarshal(data, &settings)
+	}
+	if settings == nil {
+		settings = make(map[string]interface{})
+	}
+	settings["waifuMode"] = string(newMode)
+	data, _ := json.MarshalIndent(settings, "", "  ")
+	os.MkdirAll(filepath.Dir(settingsPath), 0755)
+	os.WriteFile(settingsPath, data, 0644)
+
+	return Result{Message: fmt.Sprintf("✓ 已切换到%s模式！重启后界面风格生效。", modeName)}
 }
 
 // ─── helpers ──────────────────────────────────────

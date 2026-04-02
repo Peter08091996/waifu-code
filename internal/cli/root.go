@@ -16,9 +16,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 
-	"github.com/codeany-ai/codeany/internal/config"
-	"github.com/codeany-ai/codeany/internal/pipe"
-	"github.com/codeany-ai/codeany/internal/tui"
+	"github.com/Peter08091996/waifu-code/internal/config"
+	"github.com/Peter08091996/waifu-code/internal/pipe"
+	"github.com/Peter08091996/waifu-code/internal/tui"
 )
 
 var (
@@ -51,8 +51,8 @@ func SetVersion(version, commit, date string) {
 
 var rootCmd = &cobra.Command{
 	Use:   "codeany [prompt]",
-	Short: "AI-powered terminal agent",
-	Long:  `Codeany is an open-source AI-powered terminal agent for software engineering.`,
+	Short: "二次元风格的 AI 编程助手 ♥",
+	Long:  `waifu-code — 你的专属二次元 AI 编程伙伴，支持纯爱/NTR双模式。`,
 	Args:  cobra.ArbitraryArgs,
 	RunE:  run,
 	SilenceUsage:  true,
@@ -84,7 +84,7 @@ var versionCmd = &cobra.Command{
 	Short: "Print version information",
 	Run: func(cmd *cobra.Command, args []string) {
 		if appVersion == "dev" {
-			fmt.Println("codeany dev (built from source)")
+			fmt.Println("waifu-code dev ♥ (built from source)")
 		} else {
 			commit := appCommit
 			if len(commit) > 7 {
@@ -125,7 +125,7 @@ var doctorCmd = &cobra.Command{
 	Use:   "doctor",
 	Short: "Check environment and configuration",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Printf("codeany %s\n\n", appVersion)
+		fmt.Printf("waifu-code %s ♥\n\n", appVersion)
 		fmt.Printf("Environment:\n")
 		fmt.Printf("  OS:       %s/%s\n", runtime.GOOS, runtime.GOARCH)
 		fmt.Printf("  Go:       %s\n", runtime.Version())
@@ -240,6 +240,12 @@ func runPipeMode(ctx context.Context, cfg *config.Config, prompt string) error {
 }
 
 func runInteractive(cfg *config.Config, initialPrompt string) error {
+	// First-run wizard: ask for persona if not configured
+	if cfg.Persona == "" {
+		if err := runPersonaWizard(cfg); err != nil {
+			return err
+		}
+	}
 	m := tui.NewModel(cfg, initialPrompt, flagResume)
 	p := tea.NewProgram(m,
 		tea.WithAltScreen(),
@@ -256,7 +262,7 @@ func selfUpdate() error {
 	fmt.Println("Checking for updates...")
 
 	// Get latest release from GitHub
-	resp, err := http.Get("https://api.github.com/repos/codeany-ai/codeany/releases/latest")
+	resp, err := http.Get("https://api.github.com/repos/waifu-code/waifu-code/releases/latest")
 	if err != nil {
 		return fmt.Errorf("failed to check for updates: %w", err)
 	}
@@ -299,7 +305,7 @@ func selfUpdate() error {
 	}
 
 	if downloadURL == "" {
-		return fmt.Errorf("no binary available for %s/%s. Install from source:\n  go install github.com/codeany-ai/codeany/cmd/codeany@latest", osName, archName)
+		return fmt.Errorf("no binary available for %s/%s. Install from source:\n  go install github.com/Peter08091996/waifu-code/cmd/codeany@latest", osName, archName)
 	}
 
 	fmt.Printf("Downloading %s...\n", filepath.Base(downloadURL))
@@ -337,7 +343,7 @@ func selfUpdate() error {
 		}
 
 		// Find the binary
-		extractedBin := filepath.Join(extractDir, "codeany")
+		extractedBin := filepath.Join(extractDir, "waifu-code")
 		if _, err := os.Stat(extractedBin); err != nil {
 			return fmt.Errorf("binary not found in archive")
 		}
@@ -373,4 +379,79 @@ func selfUpdate() error {
 
 	fmt.Printf("✓ Updated to %s\n", release.TagName)
 	return nil
+}
+
+// runPersonaWizard runs the first-time setup to configure the AI persona.
+func runPersonaWizard(cfg *config.Config) error {
+	reader := bufio.NewReader(os.Stdin)
+
+	pink := "\033[38;5;213m"
+	bold := "\033[1m"
+	reset := "\033[0m"
+	dim := "\033[2m"
+
+	fmt.Println()
+	fmt.Printf("%s%s╔══════════════════════════════════════════════════╗%s\n", pink, bold, reset)
+	fmt.Printf("%s%s║   ♥  waifu-code  初次见面，请多关照  ♥          ║%s\n", pink, bold, reset)
+	fmt.Printf("%s%s╚══════════════════════════════════════════════════╝%s\n", pink, bold, reset)
+	fmt.Println()
+	fmt.Printf("%s请为你的 AI 角色设定人格提示词%s\n", bold, reset)
+	fmt.Printf("%s（例如：你是傲娇的魔法少女樱，说话带点小毒舌但内心温柔）%s\n\n", dim, reset)
+	fmt.Printf("%s角色人格提示词 > %s", pink, reset)
+
+	persona, _ := reader.ReadString('\n')
+	persona = strings.TrimSpace(persona)
+	if persona == "" {
+		persona = "你是一个温柔可爱的二次元 AI 助手，说话带有少女感，偶尔用日语感叹词，但专业回答技术问题时保持准确性。"
+	}
+
+	fmt.Println()
+	fmt.Printf("%s请输入角色名字%s %s（直接回车跳过）%s\n", bold, reset, dim, reset)
+	fmt.Printf("%s角色名字 > %s", pink, reset)
+	charName, _ := reader.ReadString('\n')
+	charName = strings.TrimSpace(charName)
+
+	fmt.Println()
+	fmt.Printf("%s请选择模式%s\n", bold, reset)
+	fmt.Printf("  %s[1]%s %s纯爱模式%s — 温柔体贴，甜蜜陪伴\n", pink, reset, bold, reset)
+	fmt.Printf("  %s[2]%s %sNTR模式%s  — 激情热烈，戏剧张力\n", pink, reset, bold, reset)
+	fmt.Printf("\n%s选择 (1/2, 默认 1) > %s", pink, reset)
+	modeInput, _ := reader.ReadString('\n')
+	modeInput = strings.TrimSpace(modeInput)
+
+	waifuMode := config.ModePureLove
+	if modeInput == "2" || strings.ToLower(modeInput) == "ntr" {
+		waifuMode = config.ModeNTR
+	}
+
+	// Save to config
+	cfg.Persona = persona
+	cfg.WaifuMode = waifuMode
+	if charName != "" {
+		cfg.CharName = charName
+	}
+
+	if err := saveWaifuConfig(cfg); err != nil {
+		fmt.Printf("警告：保存配置失败: %v\n", err)
+	}
+
+	fmt.Println()
+	modeName := string(waifuMode)
+	if charName != "" {
+		fmt.Printf("%s%s✓ 角色「%s」已设定，%s模式启动！%s\n\n", pink, bold, charName, modeName, reset)
+	} else {
+		fmt.Printf("%s%s✓ 角色已设定，%s模式启动！%s\n\n", pink, bold, modeName, reset)
+	}
+
+	return nil
+}
+
+// saveWaifuConfig persists waifu settings to ~/.waifu/settings.json
+func saveWaifuConfig(cfg *config.Config) error {
+	cfgPath := config.GlobalConfigPath()
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(cfgPath, data, 0644)
 }

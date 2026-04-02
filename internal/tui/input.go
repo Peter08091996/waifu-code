@@ -7,7 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/codeany-ai/codeany/internal/theme"
+	"github.com/Peter08091996/waifu-code/internal/theme"
 )
 
 const maxHistory = 100

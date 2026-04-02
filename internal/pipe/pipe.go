@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/codeany-ai/codeany/internal/config"
+	"github.com/Peter08091996/waifu-code/internal/config"
 	"github.com/codeany-ai/open-agent-sdk-go/agent"
 	"github.com/codeany-ai/open-agent-sdk-go/types"
 )

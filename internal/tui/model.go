@@ -14,12 +14,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/codeany-ai/codeany/internal/config"
-	"github.com/codeany-ai/codeany/internal/memory"
-	"github.com/codeany-ai/codeany/internal/session"
-	"github.com/codeany-ai/codeany/internal/skills"
-	"github.com/codeany-ai/codeany/internal/slash"
-	"github.com/codeany-ai/codeany/internal/theme"
+	"github.com/Peter08091996/waifu-code/internal/config"
+	"github.com/Peter08091996/waifu-code/internal/memory"
+	"github.com/Peter08091996/waifu-code/internal/session"
+	"github.com/Peter08091996/waifu-code/internal/skills"
+	"github.com/Peter08091996/waifu-code/internal/slash"
+	"github.com/Peter08091996/waifu-code/internal/theme"
 	"github.com/codeany-ai/open-agent-sdk-go/agent"
 	"github.com/codeany-ai/open-agent-sdk-go/types"
 )
@@ -204,7 +204,7 @@ func (m *Model) initAgent() tea.Cmd {
 			MaxTurns:           m.cfg.MaxTurns,
 			MaxBudgetUSD:       m.cfg.MaxBudgetUSD,
 			MCPServers:         m.cfg.MCPServers,
-			SystemPrompt:       m.cfg.SystemPrompt,
+			SystemPrompt:       buildWaifuSystemPrompt(m.cfg),
 			AppendSystemPrompt: appendPrompt,
 			CustomHeaders:      m.cfg.CustomHeaders,
 			ProxyURL:           m.cfg.ProxyURL,
@@ -810,7 +810,7 @@ func (m *Model) contentHeight() int {
 
 func (m *Model) View() string {
 	if !m.ready {
-		return fmt.Sprintf("\n  %s Initializing codeany...\n", m.spinner.View())
+		return fmt.Sprintf("\n  %s 正在唤醒角色...\n", m.spinner.View())
 	}
 
 	var b strings.Builder
@@ -847,7 +847,12 @@ func (m *Model) View() string {
 }
 
 func (m *Model) renderHeader() string {
-	left := theme.PrimaryText.Render(" ● codeany")
+	modeBadge := theme.ModeBadge(string(m.cfg.WaifuMode))
+	charLabel := "waifu"
+	if m.cfg.CharName != "" {
+		charLabel = m.cfg.CharName
+	}
+	left := modeBadge + theme.PrimaryText.Render(" ♥ "+charLabel)
 	model := theme.MutedStyle.Render(fmt.Sprintf(" %s", m.cfg.Model))
 
 	// Right side: session time
@@ -1319,32 +1324,76 @@ func (m *Model) renderWelcome() string {
 		cwd = "~" + cwd[len(home):]
 	}
 
-	p := theme.PrimaryText
 	d := theme.DimText
 	mt := theme.MutedStyle
+
+	charName := m.cfg.CharName
+	if charName == "" {
+		charName = "Waifu"
+	}
+	isNTR := string(m.cfg.WaifuMode) == "ntr"
+	logoColor := theme.Primary
+	if isNTR {
+		logoColor = theme.NTRPrimary
+	}
+	lp := lipgloss.NewStyle().Foreground(logoColor)
 
 	var b strings.Builder
 	b.WriteString("\n")
 
-	// ASCII art logo
-	b.WriteString(p.Render("     ██████╗ ██████╗ ██████╗ ███████╗ █████╗ ███╗   ██╗██╗   ██╗") + "\n")
-	b.WriteString(p.Render("    ██╔════╝██╔═══██╗██╔══██╗██╔════╝██╔══██╗████╗  ██║╚██╗ ██╔╝") + "\n")
-	b.WriteString(p.Render("    ██║     ██║   ██║██║  ██║█████╗  ███████║██╔██╗ ██║ ╚████╔╝ ") + "\n")
-	b.WriteString(p.Render("    ██║     ██║   ██║██║  ██║██╔══╝  ██╔══██║██║╚██╗██║  ╚██╔╝  ") + "\n")
-	b.WriteString(p.Render("    ╚██████╗╚██████╔╝██████╔╝███████╗██║  ██║██║ ╚████║   ██║   ") + "\n")
-	b.WriteString(p.Render("     ╚═════╝ ╚═════╝ ╚═════╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝   ") + "\n")
-	b.WriteString("\n")
-	b.WriteString(mt.Render("    AI-powered terminal agent") + "  " + d.Render("v0.1.0") + "\n")
-	b.WriteString("\n")
+	// ── 立绘 + Logo 左右并排 ──────────────────────────────────────────────
+	sprite := SelectSprite(m.cfg.WaifuMode)
+	spriteLines := strings.Split(strings.TrimRight(sprite, "\n"), "\n")
 
-	// Session info
-	b.WriteString(mt.Render(fmt.Sprintf("    cwd    %s", cwd)) + "\n")
-	b.WriteString(mt.Render(fmt.Sprintf("    model  %s", m.cfg.Model)) + "\n")
-	mode := m.cfg.PermissionMode
-	if mode == "" {
-		mode = "default"
+	// Build logo lines
+	var logoLines []string
+	logoLines = append(logoLines, "")
+	logoLines = append(logoLines, lp.Render("  ╔══════════════════════════════════╗"))
+	logoLines = append(logoLines, lp.Render("  ║  ♥  W A I F U - C O D E  ♥    ║"))
+	if isNTR {
+		logoLines = append(logoLines, lp.Render("  ║  「 NTRモード 激情全開 」        ║"))
+	} else {
+		logoLines = append(logoLines, lp.Render("  ║  「 純愛 あなただけを見てる 」   ║"))
 	}
-	b.WriteString(mt.Render(fmt.Sprintf("    mode   %s", mode)) + "\n")
+	logoLines = append(logoLines, lp.Render("  ╚══════════════════════════════════╝"))
+	nameStyle := lipgloss.NewStyle().Foreground(logoColor).Bold(true)
+	logoLines = append(logoLines, "  "+nameStyle.Render("「 "+charName+" 」")+"  "+d.Render("v0.1.0"))
+	logoLines = append(logoLines, "")
+	permMode := m.cfg.PermissionMode
+	if permMode == "" {
+		permMode = "default"
+	}
+	waifuMode := string(m.cfg.WaifuMode)
+	if waifuMode == "" {
+		waifuMode = "纯爱"
+	}
+	logoLines = append(logoLines, mt.Render(fmt.Sprintf("  cwd    %s", cwd)))
+	logoLines = append(logoLines, mt.Render(fmt.Sprintf("  model  %s", m.cfg.Model)))
+	logoLines = append(logoLines, mt.Render(fmt.Sprintf("  mode   %s", permMode)))
+	logoLines = append(logoLines, "  "+theme.ModeBadge(waifuMode))
+
+	// Merge side by side: sprite left (fixed 18 chars wide), logo right
+	maxRows := len(spriteLines)
+	if len(logoLines) > maxRows {
+		maxRows = len(logoLines)
+	}
+	for i := 0; i < maxRows; i++ {
+		sl := ""
+		if i < len(spriteLines) {
+			sl = spriteLines[i]
+		}
+		ll := ""
+		if i < len(logoLines) {
+			ll = logoLines[i]
+		}
+		// Pad sprite column to fixed visual width
+		visWidth := lipgloss.Width(sl)
+		pad := 20 - visWidth
+		if pad < 0 {
+			pad = 0
+		}
+		b.WriteString(sl + strings.Repeat(" ", pad) + ll + "\n")
+	}
 
 	// MCP servers
 	if len(m.cfg.MCPServers) > 0 {
@@ -1437,4 +1486,41 @@ func truncate(s string, maxLen int) string {
 		return s
 	}
 	return string(runes[:maxLen]) + "…"
+}
+
+// buildWaifuSystemPrompt constructs the full system prompt by combining:
+//  1. The user's custom persona prompt
+//  2. Mode-specific style instructions (纯爱 or NTR)
+//  3. Any base system prompt from config
+func buildWaifuSystemPrompt(cfg *config.Config) string {
+	var parts []string
+
+	// Persona comes first — highest priority
+	if cfg.Persona != "" {
+		parts = append(parts, cfg.Persona)
+	}
+
+	// Mode-specific style injection
+	switch cfg.WaifuMode {
+	case config.ModeNTR:
+		parts = append(parts, `【NTR模式 — 风格指令】
+你现在处于NTR模式。在回答所有问题时，你的语气应当热烈、直接、带有戏剧张力。
+表现出强烈的情感起伏，偶尔透露出独占欲和嫉妒感。说话可以带有挑衅性，
+但在技术内容上保持绝对准确。每次回答都要有角色感，仿佛是在经历某种情感冲突。
+用词可以更加浓烈，情绪外露，充满张力。`)
+	default: // ModePureLove
+		parts = append(parts, `【纯爱模式 — 风格指令】
+你现在处于纯爱模式。在回答所有问题时，语气应当温柔、体贴、充满关怀。
+像一个全心全意陪伴对方的伴侣，说话带有甜蜜感和少女感，可以使用一些可爱的语气词。
+对用户的问题认真负责，让对方感受到被珍视。在技术内容上保持准确，
+但表达方式要温柔贴心，仿佛是在悉心照料最重要的人。`)
+	}
+
+	// Append any additional base system prompt
+	if cfg.SystemPrompt != "" {
+		parts = append(parts, cfg.SystemPrompt)
+	}
+
+	result := strings.Join(parts, "\n\n")
+	return result
 }

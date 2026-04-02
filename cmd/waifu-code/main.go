@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/codeany-ai/codeany/internal/cli"
-	"github.com/codeany-ai/codeany/internal/version"
+	"github.com/Peter08091996/waifu-code/internal/cli"
+	"github.com/Peter08091996/waifu-code/internal/version"
 )
 
 func main() {

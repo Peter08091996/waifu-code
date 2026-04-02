@@ -11,11 +11,19 @@ import (
 )
 
 const (
-	AppName    = "codeany"
-	ConfigDir  = ".codeany"
+	AppName    = "waifu-code"
+	ConfigDir  = ".waifu"
 	ConfigFile = "settings.json"
 	MemoryDir  = "memory"
 	SessionDir = "sessions"
+)
+
+// WaifuMode controls AI response style
+type WaifuMode string
+
+const (
+	ModePureLove WaifuMode = "纯爱" // gentle, devoted, sweet
+	ModeNTR      WaifuMode = "ntr"  // dramatic, intense, possessive
 )
 
 // Config represents the application configuration
@@ -27,6 +35,11 @@ type Config struct {
 	// API settings
 	APIKey  string `json:"apiKey,omitempty"`
 	BaseURL string `json:"baseURL,omitempty"`
+
+	// Waifu personality settings
+	WaifuMode WaifuMode `json:"waifuMode,omitempty"` // "纯爱" or "ntr"
+	Persona   string    `json:"persona,omitempty"`    // AI character persona prompt
+	CharName  string    `json:"charName,omitempty"`   // character display name
 
 	// Permission settings
 	PermissionMode string `json:"permissionMode,omitempty"`
@@ -76,6 +89,7 @@ func DefaultConfig() *Config {
 		Model:          "sonnet-4-6",
 		PermissionMode: "default",
 		MaxTurns:       100,
+		WaifuMode:      ModePureLove,
 	}
 }
 
@@ -253,6 +267,15 @@ func mergeConfig(dst, src *Config) {
 	if src.MaxBudgetUSD > 0 {
 		dst.MaxBudgetUSD = src.MaxBudgetUSD
 	}
+	if src.WaifuMode != "" {
+		dst.WaifuMode = src.WaifuMode
+	}
+	if src.Persona != "" {
+		dst.Persona = src.Persona
+	}
+	if src.CharName != "" {
+		dst.CharName = src.CharName
+	}
 	if len(src.CustomHeaders) > 0 {
 		dst.CustomHeaders = src.CustomHeaders
 	}
@@ -290,6 +313,12 @@ func applyEnvOverrides(cfg *Config) {
 		cfg.ProxyURL = v
 	} else if v := os.Getenv("HTTP_PROXY"); v != "" {
 		cfg.ProxyURL = v
+	}
+	if v := os.Getenv("WAIFU_MODE"); v != "" {
+		cfg.WaifuMode = WaifuMode(v)
+	}
+	if v := os.Getenv("WAIFU_PERSONA"); v != "" {
+		cfg.Persona = v
 	}
 }
 

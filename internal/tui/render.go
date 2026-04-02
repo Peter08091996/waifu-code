@@ -10,7 +10,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/reflow/wordwrap"
 
-	"github.com/codeany-ai/codeany/internal/theme"
+	"github.com/Peter08091996/waifu-code/internal/theme"
 )
 
 var mdRenderer *glamour.TermRenderer

@@ -3,8 +3,8 @@
 # Usage: curl -fsSL https://raw.githubusercontent.com/codeany-ai/codeany/main/install.sh | sh
 set -e
 
-REPO="codeany-ai/codeany"
-BINARY="codeany"
+REPO="Peter08091996/waifu-code"
+BINARY="waifu-code"
 
 # Colors
 if [ -t 1 ]; then
@@ -125,7 +125,7 @@ install() {
 
 # Main
 main() {
-  printf "\n${BOLD}Codeany Installer${NC}\n\n"
+  printf "\n${BOLD}waifu-code Installer${NC}\n\n"
 
   detect_platform
   choose_install_dir
@@ -134,13 +134,13 @@ main() {
   ensure_path
 
   printf "\n"
-  success "Codeany $VERSION installed to $INSTALL_DIR/$BINARY"
+  success "waifu-code $VERSION installed to $INSTALL_DIR/$BINARY"
   printf "\n"
   info "Get started:"
-  printf "  ${BOLD}codeany${NC}              Start interactive mode\n"
-  printf "  ${BOLD}codeany --help${NC}       Show all options\n"
-  printf "  ${BOLD}codeany doctor${NC}       Check your environment\n"
-  printf "  ${BOLD}codeany update${NC}       Update to latest version\n"
+  printf "  ${BOLD}waifu-code${NC}              Start interactive mode\n"
+  printf "  ${BOLD}waifu-code --help${NC}       Show all options\n"
+  printf "  ${BOLD}waifu-code doctor${NC}       Check your environment\n"
+  printf "  ${BOLD}waifu-code update${NC}       Update to latest version\n"
   printf "\n"
 }
 

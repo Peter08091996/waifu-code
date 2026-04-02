@@ -1,4 +1,4 @@
-module github.com/codeany-ai/codeany
+module github.com/Peter08091996/waifu-code
 
 go 1.23.0
 

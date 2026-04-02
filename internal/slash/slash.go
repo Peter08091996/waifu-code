@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/codeany-ai/codeany/internal/config"
+	"github.com/Peter08091996/waifu-code/internal/config"
 	"github.com/codeany-ai/open-agent-sdk-go/agent"
 )
 
@@ -56,7 +56,7 @@ func AllCommands() []CommandDef {
 		{Name: "/version", Description: "Show version"},
 		{Name: "/memory", Description: "Show memory info"},
 		// Setup & diagnostics
-		{Name: "/init", Description: "Initialize project (create CODEANY.md)"},
+		{Name: "/init", Description: "Initialize project (create WAIFU.md)"},
 		{Name: "/doctor", Description: "Check environment and configuration"},
 		// MCP
 		{Name: "/mcp", Description: "Manage MCP servers (list, tools, reconnect)", HasArgs: true},
@@ -257,6 +257,8 @@ func (h *Handler) Handle(input string) Result {
 		return h.teamCmd(args)
 	case "/worktree":
 		return h.worktreeCmd(args)
+	case "/waifu-mode":
+		return h.waifuModeCmd(args)
 	default:
 		// Try skill invocation
 		if result, ok := h.HandleSkillInvocation(cmd, args); ok {
