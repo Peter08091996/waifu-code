@@ -71,6 +71,9 @@ type Config struct {
 
 	// Custom headers
 	CustomHeaders map[string]string `json:"customHeaders,omitempty"`
+
+	// Environment variables to set (e.g., ANTHROPIC_AUTH_TOKEN, ANTHROPIC_BASE_URL)
+	Env map[string]string `json:"env,omitempty"`
 }
 
 type HookConfig struct {
@@ -282,9 +285,26 @@ func mergeConfig(dst, src *Config) {
 	if src.Hooks != nil {
 		dst.Hooks = src.Hooks
 	}
+	if len(src.Env) > 0 {
+		if dst.Env == nil {
+			dst.Env = make(map[string]string)
+		}
+		for k, v := range src.Env {
+			dst.Env[k] = v
+		}
+	}
 }
 
 func applyEnvOverrides(cfg *Config) {
+	// First apply env from settings.json
+	if cfg.Env != nil {
+		for k, v := range cfg.Env {
+			if v != "" {
+				os.Setenv(k, v)
+			}
+		}
+	}
+
 	envKeys := []string{"CODEANY_API_KEY", "ANTHROPIC_API_KEY"}
 	for _, key := range envKeys {
 		if v := os.Getenv(key); v != "" {
