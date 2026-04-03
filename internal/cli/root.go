@@ -174,7 +174,7 @@ func run(cmd *cobra.Command, args []string) error {
 
 	// Apply CLI flag overrides
 	if flagModel != "" {
-		cfg.Model = flagModel
+		cfg.Model = config.NormalizeModel(flagModel)
 	}
 	if flagPermission != "" {
 		cfg.PermissionMode = flagPermission

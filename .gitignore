@@ -26,3 +26,4 @@ go.work.sum
 *.pem
 *.key
 credentials.json
+settings.json

@@ -337,15 +337,7 @@ func (h *Handler) model(args []string) Result {
 		return Result{Message: fmt.Sprintf("Current model: %s\n\nAvailable models:\n  opus-4-6     Most capable\n  sonnet-4-6   Balanced speed/capability\n  haiku-4-5    Fastest", cfg.Model)}
 	}
 
-	model := args[0]
-	switch strings.ToLower(model) {
-	case "opus", "opus-4-6", "claude-opus-4-6":
-		model = "opus-4-6"
-	case "sonnet", "sonnet-4-6", "claude-sonnet-4-6":
-		model = "sonnet-4-6"
-	case "haiku", "haiku-4-5", "claude-haiku-4-5":
-		model = "haiku-4-5"
-	}
+	model := config.NormalizeModel(args[0])
 
 	h.app.SetModel(model)
 	return Result{Message: fmt.Sprintf("Model changed to: %s", model)}
