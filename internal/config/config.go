@@ -96,6 +96,21 @@ func DefaultConfig() *Config {
 	}
 }
 
+// NormalizeModel maps user-facing aliases to API-compatible model IDs.
+func NormalizeModel(model string) string {
+	m := strings.ToLower(strings.TrimSpace(model))
+	switch m {
+	case "opus", "opus-4-6", "claude-opus-4-6":
+		return "opus-4-6"
+	case "sonnet", "sonnet-4-6", "claude-sonnet-4-6":
+		return "sonnet-4-6"
+	case "haiku", "haiku-4-5", "claude-haiku-4-5":
+		return "haiku-4-5"
+	default:
+		return strings.TrimSpace(model)
+	}
+}
+
 // Load loads configuration from all sources (env -> global config -> project config -> CLI flags)
 func Load() *Config {
 	cfg := DefaultConfig()
@@ -121,6 +136,7 @@ func Load() *Config {
 
 	// Override from environment
 	applyEnvOverrides(cfg)
+	cfg.Model = NormalizeModel(cfg.Model)
 
 	return cfg
 }
@@ -230,7 +246,7 @@ func loadYAMLConfig(path string) *Config {
 
 func mergeConfig(dst, src *Config) {
 	if src.Model != "" {
-		dst.Model = src.Model
+		dst.Model = NormalizeModel(src.Model)
 	}
 	if src.SmallModel != "" {
 		dst.SmallModel = src.SmallModel
@@ -324,7 +340,7 @@ func applyEnvOverrides(cfg *Config) {
 	envModels := []string{"CODEANY_MODEL", "ANTHROPIC_MODEL"}
 	for _, key := range envModels {
 		if v := os.Getenv(key); v != "" {
-			cfg.Model = v
+			cfg.Model = NormalizeModel(v)
 			break
 		}
 	}
